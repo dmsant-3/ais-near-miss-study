@@ -148,6 +148,7 @@ if(!tiles.length || tiles.length > 40 || tiles.some(url => !url.startsWith('http
                     subprocess.run([shutil.which('node'), '-e', check_map], input=shell,
                                    text=True, check=True, capture_output=True)
                     self.assertIn('OpenStreetMap contributors', shell)
+                    self.assertIn('id="site-zoom" type="range" min="1" max="64"', shell)
                 request = Request(base + f'/api/export/candidates?date={day}&port={port}',
                                   headers={'Accept-Encoding': 'gzip'})
                 with urlopen(request, timeout=10) as response:

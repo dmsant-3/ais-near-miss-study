@@ -95,7 +95,7 @@ restart.onclick = () => {
  button.onclick();
 };
 const zoomLabel = document.createElement('label');
-zoomLabel.innerHTML = ' Site zoom <input id="site-zoom" type="range" min="1" max="16" step="0.5" value="1"><output>1×</output>';
+zoomLabel.innerHTML = ' Site zoom <input id="site-zoom" type="range" min="1" max="64" step="0.5" value="1"><output>1×</output>';
 label.after(zoomLabel);
 const controls = document.createElement('section');
 controls.className = 'replay-controls';
