@@ -60,9 +60,9 @@ def score_row(row: dict[str, str], fields: dict[str, str]) -> dict[str, object]:
         points += 1
         reasons.append("observed separation within 0.25 nautical mile")
 
-    if dcpa is not None and dcpa <= 0.1 * NM_M:
+    if dcpa is not None and dcpa <= 0.05 * NM_M:
         points += 2
-        reasons.append("predicted DCPA within 0.1 nautical mile")
+        reasons.append("predicted DCPA within 0.05 nautical mile")
     elif dcpa is not None and dcpa <= 0.25 * NM_M:
         points += 1
         reasons.append("predicted DCPA within 0.25 nautical mile")
@@ -79,12 +79,15 @@ def score_row(row: dict[str, str], fields: dict[str, str]) -> dict[str, object]:
     if course_difference is not None and course_difference > 20:
         points += 1
         reasons.append("pre-encounter courses differ by more than 20 degrees")
+    dark = truth(row.get(fields.get(key('dark_at_closest_approach'), ''), ''))
     if any(truth(row.get(fields.get(field, ''), ''))
            for field in ('involvesexcludedvessel', 'involvestugboat')):
-        label = 'excluded_barge_or_tug'
+        label = 'excluded_barge_tug_or_pilot'
+    elif truth(row.get(fields.get(key('escort_tug_assisting'), ''), '')):
+        label = 'excluded_tug_assist'
     elif not coverage:
         label = "excluded_insufficient_track_coverage"
-    elif points >= 8 and close and imminent and maneuver:
+    elif points >= 8 and close and imminent and maneuver and dark:
         label = "likely_near_miss_for_human_review"
     elif points >= 5:
         label = "elevated_priority_candidate"

@@ -37,6 +37,7 @@ from ais_request_policy import open_request as urlopen
 import count_ais_near_misses as detector
 import ais_compact_store
 from ais_compact_cache import CompactCache
+from ais_port_context import collect_port_context
 from ais_event_dashboard import (collect_hourly_environment, collect_replay_tracks,
                                  collect_wind, compact_replay_records, export)
 
@@ -44,10 +45,10 @@ BASE = 'https://noaaocm.blob.core.windows.net/ais/csv2/'
 USER_AGENT = 'AISNearMissResearch/1.0 (sequential NOAA AIS analysis)'
 STATUS_RESERVE_BYTES = 32_768
 PORTS = {
-    # Local reporting boxes cover port waters and nearby approach areas.
-    'Port_of_NY_NJ': (-74.30, 40.30, -73.65, 40.95),
-    'Port_of_LA': (-118.55, 33.55, -117.85, 34.00),
-    'Port_of_Houston': (-95.45, 29.25, -94.65, 29.90),
+    # Expert-supplied rectangles: west, south, east, north (WGS84 decimal degrees).
+    'Port_of_NY_NJ': (-73.80, 40.30, -73.6666666667, 40.45),
+    'Port_of_LA': (-118.30, 33.5333333333, -118.10, 33.6666666667),
+    'Port_of_Houston': (-94.70, 29.00, -94.20, 29.30),
 }
 RANK_FIELDS = ['likely_near_miss_score_7', 'likely_near_miss_score_8', 'likely_near_miss_classification',
                'likely_near_miss_evidence', 'likely_near_miss_human_review']
@@ -201,11 +202,14 @@ def analyze_port(day: date, port: str, bbox: tuple[float, ...], ais: Path,
     count = row_count(events)
     scored = port_dir / 'scored_candidates.csv'
     scored_rows = []
+    port_context = collect_port_context(day, bbox, cache_policy)
+    context_path = port_dir / 'port_context.json'
+    context_path.write_text(json.dumps(port_context, indent=2) + '\n', encoding='utf-8')
     if count:
         evidence = port_dir / 'evidence_review.csv'
         confirm = [sys.executable, str(Path(__file__).with_name('confirm_near_misses.py')),
                    '--ais-file', str(ais), '--events', str(events), '--bbox',
-                   *(str(v) for v in bbox), '--output', str(evidence)]
+                   *(str(v) for v in bbox), '--output', str(evidence), '--port-context', str(context_path)]
         if node:
             confirm += ['--node', node]
         run_command(confirm)
@@ -231,6 +235,7 @@ def analyze_port(day: date, port: str, bbox: tuple[float, ...], ais: Path,
             'elevated_priority_candidates': classifications.get('elevated_priority_candidate', 0),
             'lower_priority_candidates': classifications.get('lower_priority_candidate', 0),
             'detector_quality': detection_summary.get('quality', {}),
+            'port_context': port_context,
             'scored_file': scored.name if scored.exists() else None}
     if compact:
         result['classification_counts'] = classifications
@@ -745,7 +750,7 @@ def main(argv: list[str] | None = None) -> int:
     config = {'start_date': args.start_date.isoformat(), 'end_date': args.end_date.isoformat(),
               'date_span_requested': [args.start_date.isoformat(), args.end_date.isoformat()],
               'pause_seconds': args.pause_seconds, 'ports': PORTS,
-              'screening': {'dcpa_max_m': 926, 'tcpa_max_seconds': 360}}
+              'screening': {'dcpa_max_m': 92.6, 'tcpa_max_seconds': 360}}
     if config_path.exists():
         prior = json.loads(config_path.read_text(encoding='utf-8'))
         if prior.get('output_format') == 'compact':

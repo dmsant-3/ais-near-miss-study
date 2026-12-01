@@ -302,6 +302,8 @@ function draw(){
  }
  const wave=marine.find(r=>r.measurement==='waves')?.wave_height_m;
  details.textContent=new Date(end*1000).toISOString()+' · '+(w&&w.every(v=>v!==null)?'Wind '+w[0]+' m/s from '+w[1]+'°':'Wind unavailable')+' · Wave height '+(wave==null?'unavailable':wave+' m');
+ if(e.dark_at_closest_approach !== undefined && e.dark_at_closest_approach !== '') details.textContent += e.dark_at_closest_approach === true || String(e.dark_at_closest_approach).toLowerCase()==='true' ? ' · Dark (outside civil twilight)' : ' · Daylight/civil twilight';
+ if(e.predicted_tide_height_m !== undefined && e.predicted_tide_height_m !== '') details.textContent += ' · Predicted tide '+e.predicted_tide_height_m+' m MLLW'+(e.tide_station_id ? ' ('+e.tide_station_id+')' : '');
  if(e.first_flag_utc) details.textContent += ' · First flag '+e.first_flag_utc;
  if(e.distance_time_utc) details.textContent += ' · Closest approach '+e.distance_time_utc;
  c.fillStyle='#142536';c.font='16px system-ui';c.fillText(details.textContent,20,25);

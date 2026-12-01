@@ -73,7 +73,8 @@ class CompactEndToEndTests(unittest.TestCase):
                  patch('ais_event_dashboard.collect_wind', return_value={}), \
                  patch('ais_event_dashboard.hourly_environment', return_value={}), \
                  patch.object(runner, 'collect_wind', return_value={}), \
-                 patch.object(runner, 'collect_hourly_environment', return_value=({}, {})):
+                 patch.object(runner, 'collect_hourly_environment', return_value=({}, {})), \
+                 patch.object(runner, 'collect_port_context', return_value={}):
                 self.assertEqual(runner.main(common + ['--report-dir', str(legacy),
                                                        '--work-dir', str(root / 'legacy_work')]), 0)
                 self.assertEqual(runner.main(common + ['--output-format', 'compact',

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Count distinct AIS potential-conflict events, not confirmed near misses.
 
-Default screen: DCPA <= 926 m and 0 < TCPA <= 360 s, sampled every 30 s.
+Default screen: DCPA <= 92.6 m (0.05 nautical miles) and 0 < TCPA <= 360 s,
+sampled every 30 s.
 Positions and velocity components are linearly interpolated between reports
 at most 120 s apart. No track extrapolation. Events for the same MMSI pair
 are merged if successive flags are at most 120 s apart.
@@ -396,7 +397,8 @@ def parser():
     p.add_argument('--node', help='Node.js executable, used only if zstandard is unavailable')
     p.add_argument('--bbox', nargs=4, type=float, metavar=('WEST','SOUTH','EAST','NORTH'),
                    help='Filter reports to this box; use a buffer around the area of interest')
-    p.add_argument('--dcpa-meters', type=float, default=926)
+    p.add_argument('--dcpa-meters', type=float, default=92.6,
+                   help='Maximum predicted CPA in metres (default: 0.05 nautical miles)')
     p.add_argument('--tcpa-seconds', type=float, default=360)
     p.add_argument('--step-seconds', type=int, default=30)
     p.add_argument('--max-gap-seconds', type=float, default=120)

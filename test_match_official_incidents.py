@@ -14,16 +14,16 @@ class IncidentMatchingTests(unittest.TestCase):
             root = Path(directory)
             source = root / 'ntsb.json'
             source.write_text(json.dumps([{'NTSBNumber': 'DCA26MM001',
-                'EventDateTimeUTC': '2020-01-02T12:00:00Z', 'Latitude': 40.7,
-                'Longitude': -74.0, 'Vehicles': [{'VehicleIds': [{'VesselName': 'TEST SHIP'}]}]}]))
+                'EventDateTimeUTC': '2020-01-02T12:00:00Z', 'Latitude': 40.37,
+                'Longitude': -73.74, 'Vehicles': [{'VehicleIds': [{'VesselName': 'TEST SHIP'}]}]}]))
             ais = root / 'ais-2020-01-02.csv'
             with ais.open('w', newline='') as stream:
                 writer = csv.writer(stream)
                 writer.writerow(['MMSI', 'BaseDateTime', 'LAT', 'LON', 'VesselName', 'IMO'])
-                writer.writerow(['123456789', '2020-01-02T12:30:00', 40.7, -74, 'Test Ship', ''])
-                writer.writerow(['111111111', '2020-01-02T16:00:00', 40.7, -74, 'Test Ship', ''])
-                writer.writerow(['222222222', '2020-01-02T12:00:00', 41.0, -74, 'Test Ship', ''])
-                writer.writerow(['333333333', '2020-01-02T12:00:00', 40.7, -74, 'Other', ''])
+                writer.writerow(['123456789', '2020-01-02T12:30:00', 40.37, -73.74, 'Test Ship', ''])
+                writer.writerow(['111111111', '2020-01-02T16:00:00', 40.37, -73.74, 'Test Ship', ''])
+                writer.writerow(['222222222', '2020-01-02T12:00:00', 41.0, -73.74, 'Test Ship', ''])
+                writer.writerow(['333333333', '2020-01-02T12:00:00', 40.37, -73.74, 'Other', ''])
             report = root / 'report'
             report.mkdir()
             target = report / 'official_incident_matches.json'

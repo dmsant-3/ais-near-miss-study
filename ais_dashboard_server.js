@@ -6,8 +6,13 @@ const { execFile, spawn } = require('node:child_process');
 const { promisify } = require('node:util');
 const zlib = require('node:zlib');
 
-const defaultReport = existsSync('historical_compact_no_tugs_no_docks_report/run_config.json') ?
-    'historical_compact_no_tugs_no_docks_report' : 'historical_compact_no_tugs_report';
+const reportCandidates = [
+    'historical_expert_near_miss_report',
+    'historical_compact_no_tugs_no_docks_report',
+    'historical_compact_no_tugs_report',
+];
+const defaultReport = reportCandidates.find((candidate) =>
+    existsSync(`${candidate}/run_config.json`)) || reportCandidates[0];
 const reportRoot = path.resolve(process.argv[2] || defaultReport);
 const root = path.join(reportRoot, 'daily');
 const execFileAsync = promisify(execFile);

@@ -13,11 +13,12 @@ class LikelyNearMissRankingTests(unittest.TestCase):
         row = {
             "observed_min_separation_in_window_m": "100",
             "distance_threshold_used_m": "200",
-            "minimum_dcpa_m": "100",
+            "minimum_dcpa_m": "80",
             "baseline_course_difference_deg": "21",
             "tcpa_at_minimum_dcpa_s": "180",
             "maneuver_evidence_a": "True",
             "maneuver_evidence_b": "False",
+            "dark_at_closest_approach": "True",
             "synchronized_baseline_samples": "4",
             "synchronized_encounter_samples": "6",
         }
@@ -29,11 +30,12 @@ class LikelyNearMissRankingTests(unittest.TestCase):
         row = {
             "observed_min_separation_in_window_m": "100",
             "distance_threshold_used_m": "200",
-            "minimum_dcpa_m": "100",
+            "minimum_dcpa_m": "80",
             "baseline_course_difference_deg": "21",
             "tcpa_at_minimum_dcpa_s": "180",
             "maneuver_evidence_a": "False",
             "maneuver_evidence_b": "False",
+            "dark_at_closest_approach": "True",
             "synchronized_baseline_samples": "4",
             "synchronized_encounter_samples": "6",
         }
@@ -45,13 +47,25 @@ class LikelyNearMissRankingTests(unittest.TestCase):
         row = {
             "observed_min_separation_in_window_m": "100",
             "distance_threshold_used_m": "200",
-            "minimum_dcpa_m": "100",
+            "minimum_dcpa_m": "80",
             "baseline_course_difference_deg": "21",
             "tcpa_at_minimum_dcpa_s": "180",
             "maneuver_evidence_a": "True",
             "maneuver_evidence_b": "False",
+            "dark_at_closest_approach": "True",
             "synchronized_baseline_samples": "0",
             "synchronized_encounter_samples": "6",
+        }
+        self.assertNotEqual(self.score(row)["likely_near_miss_classification"],
+                            "likely_near_miss_for_human_review")
+
+    def test_daylight_candidate_is_not_likely(self):
+        row = {
+            "observed_min_separation_in_window_m": "80", "distance_threshold_used_m": "92.6",
+            "minimum_dcpa_m": "80", "tcpa_at_minimum_dcpa_s": "180",
+            "maneuver_evidence_a": "True", "baseline_course_difference_deg": "21",
+            "synchronized_baseline_samples": "4", "synchronized_encounter_samples": "6",
+            "dark_at_closest_approach": "False",
         }
         self.assertNotEqual(self.score(row)["likely_near_miss_classification"],
                             "likely_near_miss_for_human_review")

@@ -12,7 +12,7 @@ import math
 from pathlib import Path
 import sqlite3
 
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 
 NUMERIC_FIELDS = (
     'flag_count', 'minimum_flagged_separation_m', 'minimum_dcpa_m',
@@ -313,6 +313,16 @@ ALTER TABLE source_file_new RENAME TO source_file;
 ALTER TABLE track_sample_new RENAME TO track_sample;
 """
 
+CONTEXT_SCHEMA = """
+CREATE TABLE port_day_context (
+    ais_date TEXT NOT NULL,
+    port TEXT NOT NULL,
+    context_json TEXT NOT NULL,
+    PRIMARY KEY (ais_date, port),
+    FOREIGN KEY (ais_date, port) REFERENCES port_day(ais_date, port)
+) WITHOUT ROWID;
+"""
+
 
 def _number(value):
     try:
@@ -368,7 +378,7 @@ def open_writer(path: Path, max_bytes: int | None = None) -> sqlite3.Connection:
             raise ValueError(f'Unsupported compact store schema version: {version}')
         migrations = (SCHEMA, REPLAY_SCHEMA, HOURLY_SCHEMA, MEASUREMENT_SCHEMA,
                       EVIDENCE_SCHEMA, NUMERIC_SCHEMA, ENVIRONMENT_SCHEMA,
-                      VESSEL_SCHEMA, CLASSIFICATION_SCHEMA, SOURCE_ID_SCHEMA)
+                      VESSEL_SCHEMA, CLASSIFICATION_SCHEMA, SOURCE_ID_SCHEMA, CONTEXT_SCHEMA)
         if version < SCHEMA_VERSION:
             connection.executescript(
                 'BEGIN IMMEDIATE;\n' + ''.join(migrations[version:])
@@ -515,6 +525,11 @@ def publish_day(connection: sqlite3.Connection, day: date, sources: dict,
                     'INSERT INTO environment_source VALUES (?, ?, ?)',
                     (day_text, port, json.dumps(result['environment_sources'],
                                                allow_nan=False, sort_keys=True)),
+                )
+            if 'port_context' in result:
+                connection.execute(
+                    'INSERT INTO port_day_context VALUES (?, ?, ?)',
+                    (day_text, port, json.dumps(result['port_context'], allow_nan=False, sort_keys=True)),
                 )
             for sample in result.get('track_samples', ()):
                 source_date = sample['source_date']

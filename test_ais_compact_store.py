@@ -187,7 +187,7 @@ class CompactStoreTests(unittest.TestCase):
             ''')
         with closing(store.open_writer(old)) as upgraded:
             self.assertEqual(store.completed_dates(upgraded), {date(2020, 1, 1)})
-            self.assertEqual(upgraded.execute('PRAGMA user_version').fetchone()[0], 10)
+            self.assertEqual(upgraded.execute('PRAGMA user_version').fetchone()[0], store.SCHEMA_VERSION)
 
     def test_v3_database_adds_measurements(self):
         old = Path(self.directory.name) / 'v3.sqlite'
@@ -195,7 +195,7 @@ class CompactStoreTests(unittest.TestCase):
             connection.executescript(store.SCHEMA + store.REPLAY_SCHEMA + store.HOURLY_SCHEMA
                                      + 'PRAGMA user_version = 3;')
         with closing(store.open_writer(old)) as upgraded:
-            self.assertEqual(upgraded.execute('PRAGMA user_version').fetchone()[0], 10)
+            self.assertEqual(upgraded.execute('PRAGMA user_version').fetchone()[0], store.SCHEMA_VERSION)
             self.assertEqual(upgraded.execute('SELECT count(*) FROM storage_measurement').fetchone()[0], 0)
 
     def test_v4_database_keeps_legacy_evidence_during_upgrade(self):
@@ -235,7 +235,7 @@ class CompactStoreTests(unittest.TestCase):
             row = upgraded.execute(
                 'SELECT speed_mps, direction_deg, direction_convention FROM environment_hour').fetchone()
             self.assertEqual(row, (0, None, 'toward'))
-            self.assertEqual(upgraded.execute('PRAGMA user_version').fetchone()[0], 10)
+            self.assertEqual(upgraded.execute('PRAGMA user_version').fetchone()[0], store.SCHEMA_VERSION)
 
     def test_v7_vessel_names_survive_normalization(self):
         old = Path(self.directory.name) / 'v7.sqlite'
@@ -255,7 +255,7 @@ class CompactStoreTests(unittest.TestCase):
             self.assertEqual(upgraded.execute(
                 'SELECT n.mmsi, n.name FROM track_sample t JOIN vessel_name n ON n.name_id=t.name_id'
             ).fetchone(), ('111', 'Ship'))
-            self.assertEqual(upgraded.execute('PRAGMA user_version').fetchone()[0], 10)
+            self.assertEqual(upgraded.execute('PRAGMA user_version').fetchone()[0], store.SCHEMA_VERSION)
 
     def test_v8_upgrade_leaves_unknown_exclusion_counts_unset(self):
         old = Path(self.directory.name) / 'v8.sqlite'
@@ -271,7 +271,7 @@ class CompactStoreTests(unittest.TestCase):
                 PRAGMA user_version = 8;
             """)
         with closing(store.open_writer(old)) as upgraded:
-            self.assertEqual(upgraded.execute('PRAGMA user_version').fetchone()[0], 10)
+            self.assertEqual(upgraded.execute('PRAGMA user_version').fetchone()[0], store.SCHEMA_VERSION)
             self.assertIsNone(upgraded.execute('SELECT exclusion_total FROM port_day').fetchone()[0])
 
     def test_v9_source_keys_upgrade_without_changing_replay(self):
@@ -301,7 +301,7 @@ class CompactStoreTests(unittest.TestCase):
         with closing(store.open_writer(old)) as upgraded:
             tracks = store.replay_tracks(upgraded, date(2020, 1, 2), 'NY', 'id')
             self.assertEqual(tracks, {'111': [[100, 1.0, 2.0, 'Ship', False]]})
-            self.assertEqual(upgraded.execute('PRAGMA user_version').fetchone()[0], 10)
+            self.assertEqual(upgraded.execute('PRAGMA user_version').fetchone()[0], store.SCHEMA_VERSION)
 
     def test_hourly_values_preserve_zero_missing_and_rollback(self):
         hour = int(datetime(2020, 1, 2, tzinfo=timezone.utc).timestamp())
