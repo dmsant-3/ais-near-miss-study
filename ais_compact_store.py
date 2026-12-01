@@ -17,7 +17,8 @@ SCHEMA_VERSION = 11
 NUMERIC_FIELDS = (
     'flag_count', 'minimum_flagged_separation_m', 'minimum_dcpa_m',
     'tcpa_at_minimum_dcpa_s', 'tcpa_at_first_flag_s', 'first_flag_longitude',
-    'first_flag_latitude', 'baseline_course_difference_deg',
+    'first_flag_latitude', 'baseline_course_difference_deg', 'baseline_speed_a_knots',
+    'baseline_speed_b_knots',
     'observed_min_separation_in_window_m', 'distance_threshold_used_m',
     'ship_length_a_near_pass_m', 'ship_length_b_near_pass_m',
     'synchronized_baseline_samples', 'synchronized_encounter_samples',

@@ -54,7 +54,7 @@ RANK_FIELDS = ['likely_near_miss_score_7', 'likely_near_miss_score_8', 'likely_n
                'likely_near_miss_evidence', 'likely_near_miss_human_review']
 EVIDENCE_FIELDS = [
     "involves_excluded_vessel", "involves_tugboat", "tug_track_pattern",
-    "baseline_course_difference_deg",
+    "baseline_course_difference_deg", "baseline_speed_a_knots", "baseline_speed_b_knots",
     'rule_classification', 'human_review_label', 'reviewer_notes',
     'observed_min_separation_in_window_m', 'distance_time_utc',
     'distance_threshold_used_m', 'ship_length_a_near_pass_m',

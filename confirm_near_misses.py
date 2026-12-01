@@ -279,19 +279,11 @@ def evidence_for(event: dict, tracks: dict, args) -> dict:
     adequate = n_before >= args.min_samples and n_encounter >= args.min_samples
     closest = min(distances,key=lambda x:x[0]) if distances else None
     min_distance = closest[0] if closest else None
-    coordinated = False
     transient = False
     if closest:
-        near = [(t, pa, pb) for d,t,pa,pb in distances
-                if d <= min_distance + 50 and abs(pa[2]-pb[2]) <= 1
-                and min(pa[2],pb[2]) >= 1
-                and circular_difference(pa[3],pb[3]) <= 20]
-        run_start = previous = None
-        for t, _, _ in near:
-            if previous is None or t-previous > args.step_seconds:
-                run_start = t
-            coordinated |= t-run_start >= 180
-            previous = t
+        # Similar courses are compatible with an overtaking close pass. Do not
+        # infer tug assistance from the two candidate vessels moving in parallel;
+        # escort_evidence handles a separately identified tug track instead.
         transient = all(any(
             60 <= sign*(t-closest[1]) <= 300 and d >= min_distance+100
             for d,t,_,_ in distances) for sign in (-1,1))
@@ -319,8 +311,9 @@ def evidence_for(event: dict, tracks: dict, args) -> dict:
         'ship_length_b_near_pass_m':round(closest[3][4],1) if closest and closest[3][4] is not None else '',
         'baseline_course_difference_deg': (circular_difference(course_a, course_b)
             if course_a is not None and course_b is not None else None),
-        'tug_track_pattern': ('probable_assist' if coordinated else
-                              'possible_conflict' if adequate and transient and (maneuver_a or maneuver_b)
+        'baseline_speed_a_knots': round(base_a,2) if base_a is not None else '',
+        'baseline_speed_b_knots': round(base_b,2) if base_b is not None else '',
+        'tug_track_pattern': ('possible_conflict' if adequate and transient and (maneuver_a or maneuver_b)
                               else 'uncertain'),
         'synchronized_baseline_samples':n_before,
         'synchronized_encounter_samples':n_encounter,
@@ -379,7 +372,8 @@ def main(argv=None) -> int:
     evidence_fields=['tug_track_pattern','involves_excluded_vessel','rule_classification','human_review_label','reviewer_notes',
         'observed_min_separation_in_window_m','distance_time_utc','distance_threshold_used_m',
         'ship_length_a_near_pass_m','ship_length_b_near_pass_m','synchronized_baseline_samples',
-        'baseline_course_difference_deg','synchronized_encounter_samples','max_course_change_a_deg','max_course_change_b_deg',
+        'baseline_course_difference_deg','baseline_speed_a_knots','baseline_speed_b_knots',
+        'synchronized_encounter_samples','max_course_change_a_deg','max_course_change_b_deg',
         'max_speed_drop_a_knots','max_speed_drop_b_knots','maneuver_evidence_a','maneuver_evidence_b',
         'involves_pilot_vessel','escort_tug_assisting','escort_tug_mmsis','escort_duration_seconds',
         'civil_dawn_utc','civil_dusk_utc','sunrise_utc','sunset_utc','dark_at_closest_approach',

@@ -4,13 +4,31 @@ import json
 from collections import defaultdict
 from datetime import timedelta
 from bisect import bisect_left, bisect_right
-from math import cos, radians, hypot
+from math import cos, radians, hypot, sin
 from pathlib import Path
 from count_ais_near_misses import open_csv, timestamp, utc
 from ais_weather_pipeline import weather_url, download, request as weather_request
 from confirm_near_misses import excluded_vessel
 from ais_environment import EnvironmentalDownloader, distance_km
 from types import SimpleNamespace
+
+EARTH_RADIUS_KM = 6371.0088
+
+
+def rectangle_area_sq_km(bbox):
+    """Return the spherical-surface area of a west/south/east/north rectangle."""
+    west, south, east, north = bbox
+    if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
+        raise ValueError('Invalid traffic-density rectangle')
+    return EARTH_RADIUS_KM ** 2 * abs(sin(radians(north)) - sin(radians(south))) * radians(east - west)
+
+
+def traffic_metrics(moving, anchored, bbox):
+    """Return unique-vessel traffic counts and density for the supplied rectangle."""
+    area = rectangle_area_sq_km(bbox)
+    total = len(moving) + len(anchored)
+    return {'moving': len(moving), 'anchored': len(anchored), 'total': total,
+            'area_sq_km': round(area, 3), 'density_ships_per_sq_km': round(total / area, 6)}
 
 
 def select_replay_tracks(eligible, tracks):
@@ -157,9 +175,12 @@ def export(day, bbox, ais, folder, scored, node, adjacent=None):
     traffic, eligible, tracks, _ = collect_replay_tracks(day, bbox, ais, scored, node, adjacent)
     with (folder/'traffic_hourly.csv').open('w', newline='', encoding='utf-8') as stream:
         writer = csv.writer(stream)
-        writer.writerow(['window_start_utc', 'unique_moving', 'unique_anchored'])
+        writer.writerow(['window_start_utc', 'unique_moving', 'unique_anchored', 'unique_total',
+                         'rectangle_area_sq_km', 'traffic_density_ships_per_sq_km'])
         for i in range(24):
-            writer.writerow([utc(start+i*3600), len(traffic[i,'moving']), len(traffic[i,'anchored'])])
+            metrics = traffic_metrics(traffic[i, 'moving'], traffic[i, 'anchored'], bbox)
+            writer.writerow([utc(start+i*3600), metrics['moving'], metrics['anchored'], metrics['total'],
+                             metrics['area_sq_km'], metrics['density_ships_per_sq_km']])
     wind = collect_wind(day, bbox)
     marine = hourly_environment(day, bbox, start, folder, wind)
     with (folder/'event_trajectories.csv').open('w', newline='', encoding='utf-8-sig') as stream:
@@ -176,7 +197,10 @@ def export(day, bbox, ais, folder, scored, node, adjacent=None):
                                      *wind.get(round(t/3600)*3600, ('',''))])
             event['tracks'] = selected
             event['window_start_utc'] = utc(begin)
-    data = {'events': [event for event, _ in eligible], 'wind': wind, 'marine': marine}
+    traffic_by_hour = {int(start + hour * 3600): traffic_metrics(
+        traffic[hour, 'moving'], traffic[hour, 'anchored'], bbox) for hour in range(24)}
+    data = {'events': [event for event, _ in eligible], 'wind': wind, 'marine': marine,
+            'traffic': traffic_by_hour}
     payload = json.dumps(data).replace('<', r'\u003c')
     (folder/'event_dashboard.html').write_text(HTML.replace('DATA_PLACEHOLDER',payload), encoding='utf-8')
 
@@ -306,6 +330,7 @@ function draw(){
  if(e.predicted_tide_height_m !== undefined && e.predicted_tide_height_m !== '') details.textContent += ' · Predicted tide '+e.predicted_tide_height_m+' m MLLW'+(e.tide_station_id ? ' ('+e.tide_station_id+')' : '');
  if(e.first_flag_utc) details.textContent += ' · First flag '+e.first_flag_utc;
  if(e.distance_time_utc) details.textContent += ' · Closest approach '+e.distance_time_utc;
+ const counts=d.traffic?.[hour]; if(counts) details.textContent += ' · Traffic '+counts.total+' ships ('+counts.density_ships_per_sq_km+' ships/km²; '+counts.area_sq_km+' km² rectangle)';
  c.fillStyle='#142536';c.font='16px system-ui';c.fillText(details.textContent,20,25);
 }
 function selectEvent(){const e=d.events[sel.value];if(e){slider.min=(Date.parse(e.window_start_utc)-Date.parse(e.distance_time_utc))/60000;slider.value=10;}draw();}

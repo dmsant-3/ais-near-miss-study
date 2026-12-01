@@ -380,7 +380,11 @@ class CompactStoreTests(unittest.TestCase):
                                 second['encounters'][0]['encounter_id'])
             data = reader.replay(db, self.day, 'NY', first['encounters'][0]['encounter_id'])
             self.assertEqual(data['wind'][0], [0, None])
-            self.assertEqual(data['traffic'][0], {'moving': 3, 'anchored': 1})
+            self.assertEqual(data['traffic'][0]['moving'], 3)
+            self.assertEqual(data['traffic'][0]['anchored'], 1)
+            self.assertEqual(data['traffic'][0]['total'], 4)
+            self.assertGreater(data['traffic'][0]['area_sq_km'], 0)
+            self.assertGreater(data['traffic'][0]['density_ships_per_sq_km'], 0)
             with self.assertRaises(sqlite3.OperationalError):
                 db.execute('DELETE FROM study_day')
 

@@ -11,6 +11,7 @@ import sqlite3
 import sys
 
 from ais_compact_store import SCHEMA_VERSION, encounter_details, replay_tracks
+from ais_event_dashboard import traffic_metrics
 
 
 def open_reader(path: Path) -> sqlite3.Connection:
@@ -184,12 +185,16 @@ def replay(connection: sqlite3.Connection, day: date, port: str, event_id: str) 
         marine.setdefault(hour, []).append(record)
         if record['measurement'] == 'modeled_wind':
             wind[hour] = [record['speed_mps'], record['direction_deg']]
+    bbox = json.loads(connection.execute(
+        'SELECT bbox_json FROM port_day WHERE ais_date=? AND port=?', (day.isoformat(), port)
+    ).fetchone()[0])
     traffic_rows = connection.execute(
         'SELECT hour, unique_moving, unique_anchored FROM traffic_hour '
         'WHERE ais_date=? AND port=? AND hour BETWEEN ? AND ?',
         (day.isoformat(), port, first_hour, last_hour),
     )
-    traffic = {item['hour']: {'moving': item['unique_moving'], 'anchored': item['unique_anchored']}
+    traffic = {item['hour']: traffic_metrics(range(item['unique_moving']),
+                                              range(item['unique_anchored']), bbox)
                for item in traffic_rows}
     return {'events': [event], 'wind': wind, 'marine': marine, 'traffic': traffic}
 
@@ -267,10 +272,6 @@ loadPage();
 """
     shell = HTML.replace('DATA_PLACEHOLDER', '{"events":[],"wind":{},"marine":{}}')
     shell = shell.replace("if(!e){details.textContent=", "if(!e || !e.tracks){details.textContent=")
-    shell = shell.replace(" c.fillStyle='#142536';c.font='16px system-ui';c.fillText(details.textContent,20,25);",
-                          " const counts=d.traffic?.[hour]; if(counts) details.textContent += "
-                          "' · Traffic ' + counts.moving + ' moving, ' + counts.anchored + ' anchored';\n"
-                          " c.fillStyle='#142536';c.font='16px system-ui';c.fillText(details.textContent,20,25);")
     shell = shell.replace('sel.onchange=()=>{pause();selectEvent();};', 'sel.onchange=loadSelected;')
     return shell.replace('selectEvent();\n</script>', script + '\n</script>')
 
@@ -317,13 +318,19 @@ def export_csv(connection: sqlite3.Connection, kind: str, day: date, port: str |
         day_start = int(datetime.combine(day, datetime.min.time(), tzinfo=timezone.utc).timestamp())
         if kind == 'traffic':
             writer = csv.writer(output)
-            writer.writerow(['window_start_utc', 'unique_moving', 'unique_anchored'])
+            bbox = json.loads(connection.execute(
+                'SELECT bbox_json FROM port_day WHERE ais_date=? AND port=?', (day_text, port)
+            ).fetchone()[0])
+            writer.writerow(['window_start_utc', 'unique_moving', 'unique_anchored', 'unique_total',
+                             'rectangle_area_sq_km', 'traffic_density_ships_per_sq_km'])
             rows = connection.execute(
                 'SELECT hour, unique_moving, unique_anchored FROM traffic_hour '
                 'WHERE ais_date=? AND port=? ORDER BY hour', (day_text, port))
             for row in rows:
+                metrics = traffic_metrics(range(row['unique_moving']), range(row['unique_anchored']), bbox)
                 writer.writerow([datetime.fromtimestamp(row['hour'], timezone.utc).isoformat(),
-                                 row['unique_moving'], row['unique_anchored']])
+                                 metrics['moving'], metrics['anchored'], metrics['total'],
+                                 metrics['area_sq_km'], metrics['density_ships_per_sq_km']])
         else:
             fields = ['hour_utc', 'measurement', 'station_id', 'latitude', 'longitude',
                       'observation_utc', 'speed_mps', 'direction_deg', 'direction_convention',

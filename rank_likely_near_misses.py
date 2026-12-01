@@ -76,9 +76,16 @@ def score_row(row: dict[str, str], fields: dict[str, str]) -> dict[str, object]:
     close = observed is not None and domain is not None and observed <= domain
     imminent = dcpa is not None and dcpa <= 0.25 * NM_M and tcpa is not None and 0 < tcpa <= 360
     course_difference = number(row, fields, "baseline_course_difference_deg")
+    baseline_speed_a = number(row, fields, "baseline_speed_a_knots")
+    baseline_speed_b = number(row, fields, "baseline_speed_b_knots")
     if course_difference is not None and course_difference > 20:
         points += 1
         reasons.append("pre-encounter courses differ by more than 20 degrees")
+    elif (course_difference is not None and course_difference <= 20 and
+          baseline_speed_a is not None and baseline_speed_b is not None and
+          abs(baseline_speed_a-baseline_speed_b) >= 1):
+        points += 1
+        reasons.append("similar-course vessels have an overtaking-speed difference")
     dark = truth(row.get(fields.get(key('dark_at_closest_approach'), ''), ''))
     if any(truth(row.get(fields.get(field, ''), ''))
            for field in ('involvesexcludedvessel', 'involvestugboat')):

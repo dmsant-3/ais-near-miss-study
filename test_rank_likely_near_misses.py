@@ -70,6 +70,20 @@ class LikelyNearMissRankingTests(unittest.TestCase):
         self.assertNotEqual(self.score(row)["likely_near_miss_classification"],
                             "likely_near_miss_for_human_review")
 
+    def test_similar_course_overtaking_candidate_is_not_excluded(self):
+        row = {
+            "observed_min_separation_in_window_m": "80", "distance_threshold_used_m": "92.6",
+            "minimum_dcpa_m": "80", "tcpa_at_minimum_dcpa_s": "180",
+            "maneuver_evidence_a": "True", "baseline_course_difference_deg": "5",
+            "baseline_speed_a_knots": "12", "baseline_speed_b_knots": "8",
+            "synchronized_baseline_samples": "4", "synchronized_encounter_samples": "6",
+            "dark_at_closest_approach": "True",
+        }
+        result = self.score(row)
+        self.assertEqual(result["likely_near_miss_score_8"], 8)
+        self.assertEqual(result["likely_near_miss_classification"], "likely_near_miss_for_human_review")
+        self.assertIn("overtaking-speed", result["likely_near_miss_evidence"])
+
 
 if __name__ == "__main__":
     unittest.main()

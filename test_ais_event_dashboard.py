@@ -11,11 +11,21 @@ from unittest.mock import patch
 
 from ais_event_dashboard import (collect_replay_tracks, compact_replay_records,
                                  collect_wind, export, hourly_environment, select_replay_tracks)
+from ais_event_dashboard import rectangle_area_sq_km, traffic_metrics
 from ais_compact_store import encounter_id, open_writer, publish_day, replay_tracks
 from count_ais_near_misses import timestamp, utc
 
 
 class ReplayTrackSelectionTests(unittest.TestCase):
+    def test_traffic_density_uses_the_rectangular_study_area(self):
+        bbox = (-74, 40, -73, 41)
+        area = rectangle_area_sq_km(bbox)
+        metrics = traffic_metrics({'moving_a', 'moving_b'}, {'anchored'}, bbox)
+        self.assertGreater(area, 9_000)
+        self.assertLess(area, 10_000)
+        self.assertEqual(metrics['total'], 3)
+        self.assertAlmostEqual(metrics['density_ships_per_sq_km'], 3 / area, places=6)
+
     def test_overlapping_windows_and_anchored_neighbors(self):
         event = {'mmsi_a': '1', 'mmsi_b': '2',
                  'first_flag_longitude': '0', 'first_flag_latitude': '0'}
