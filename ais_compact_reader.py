@@ -86,8 +86,6 @@ def progress_page(connection: sqlite3.Connection, year: int | None = None,
     for row in rows:
         item = dict(row)
         quality = json.loads(item.pop('detector_quality'))
-        item['moored_status_available'] = quality.get('moored_status_available')
-        item['excluded_near_moored_location'] = quality.get('excluded_near_moored_location')
         ports.append(item)
     return {'ports': ports, 'calendar': calendar,
             'completed_days': connection.execute('SELECT count(*) FROM study_day').fetchone()[0],

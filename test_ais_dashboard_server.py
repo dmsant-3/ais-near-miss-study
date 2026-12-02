@@ -79,7 +79,7 @@ class CompactDashboardTests(unittest.TestCase):
                 with urlopen(base + '/progress.html', timeout=10) as response:
                     page = response.read().decode('utf-8')
                     self.assertIn('1 completed AIS dates</p>', page)
-                    self.assertIn('produced before moored-location exclusion', page)
+                    self.assertNotIn('moored-location exclusion', page)
                     self.assertIn('OFFICIAL INCIDENT REPORTED', page)
                     self.assertIn('/official-incidents/USCG/12345', page)
                 with urlopen(base + '/official-incidents/USCG/12345', timeout=10) as response:
