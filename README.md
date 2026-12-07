@@ -1,5 +1,18 @@
 # AIS Near-Miss Study
 
+### Exploratory tide analysis
+
+Run the hourly tide-height analysis against the local compact study with
+`python output/analysis/investigate_tide.py`, then rebuild the findings PDF with
+`python output/analysis/make_congestion_report.py`. Run both commands from the
+repository root. The analysis additionally requires `numpy`, `pandas`,
+`statsmodels` and `reportlab` in the same Python environment.
+It joins saved NOAA predictions to hourly traffic and candidate counts, fits
+separate Poisson models per port with date-clustered standard errors, and reports
+missing coverage. Generated results and PDFs remain local. The existing congestion
+sections in the PDF generator describe the original 451-date analysis and need
+updating if the study database changes.
+
 This project uses historical Automatic Identification System (AIS) vessel tracks to screen for possible near collisions in New York/New Jersey, Los Angeles, and Houston. It compares vessels' projected closest approach with their reconstructed separation and maneuver evidence. An eight-point score prioritizes encounters for human review. Confirming an incident requires independent evidence.
 
 The Python batch runner downloads and processes one AIS day at a time. It produces encounter reports, hourly counts of unique moving and anchored vessels, hourly environmental records, and vessel trajectories for replay. The local Node.js dashboard serves the saved replays with playback controls, vessel labels, and wind and current arrows where data is available.
