@@ -98,7 +98,7 @@ class CompactDashboardTests(unittest.TestCase):
                 with urlopen(base + f'/{day}/{port}', timeout=10) as response:
                     shell = response.read().decode('utf-8')
                     self.assertIn('loadSelected', shell)
-                    self.assertIn('Review scores · UTC', shell)
+                    self.assertIn('Human-review encounters · UTC', shell)
                     self.assertNotIn('All listed encounters scored 7 out of 7', shell)
                     self.assertIn('First flag', shell)
                     self.assertIn('Closest approach', shell)

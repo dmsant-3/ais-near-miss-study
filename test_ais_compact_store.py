@@ -94,6 +94,7 @@ class CompactStoreTests(unittest.TestCase):
         event = {'mmsi_a': '111', 'mmsi_b': '222', 'first_flag_utc': '2020-01-02T00:00:00Z',
                  'window_start': 90, 'window_end': 120,
                  'details': {'likely_near_miss_score_7': '7', 'likely_near_miss_score_8': '0',
+                             'likely_near_miss_classification': 'likely_near_miss_for_human_review',
                              'distance_time_utc': '2020-01-02T00:01:00Z'},
                  'vessels': [{'mmsi': '111', 'role': 'involved'}]}
         self.results[0]['encounters'] = [event]
@@ -348,14 +349,16 @@ class CompactStoreTests(unittest.TestCase):
         self.results[0]['encounters'] = [
             dict(base, first_flag_utc='2020-01-02T00:00:00Z',
                  details={'likely_near_miss_score_8': '8', 'distance_time_utc': '2020-01-02T00:01:00Z',
+                          'likely_near_miss_classification': 'likely_near_miss_for_human_review',
                           'likely_near_miss_evidence': 'close pass; maneuver',
                           'observed_min_separation_in_window_m': '0',
                           'maneuver_evidence_a': '', 'maneuver_evidence_b': 'false'}),
             dict(base, first_flag_utc='2020-01-02T00:02:00Z',
                  details={'likely_near_miss_score_8': '8', 'distance_time_utc': '2020-01-02T00:03:00Z',
+                          'likely_near_miss_classification': 'elevated_priority_candidate',
                           'likely_near_miss_evidence': 'close pass; maneuver'}),
             dict(base, first_flag_utc='2020-01-02T00:04:00Z',
-                 details={'likely_near_miss_score_8': '6', 'distance_time_utc': '2020-01-02T00:05:00Z',
+                 details={'likely_near_miss_score_8': '8', 'distance_time_utc': '2020-01-02T00:05:00Z',
                           'likely_near_miss_evidence': None}),
         ]
         self.results[0]['environment_hourly'] = {
@@ -378,6 +381,10 @@ class CompactStoreTests(unittest.TestCase):
             self.assertIsNone(second['next_cursor'])
             self.assertNotEqual(first['encounters'][0]['encounter_id'],
                                 second['encounters'][0]['encounter_id'])
+            self.assertNotIn(no_reason['encounter_id'],
+                             [item['encounter_id'] for item in first['encounters'] + second['encounters']])
+            with self.assertRaises(KeyError):
+                reader.replay(db, self.day, 'NY', no_reason['encounter_id'])
             data = reader.replay(db, self.day, 'NY', first['encounters'][0]['encounter_id'])
             self.assertEqual(data['wind'][0], [0, None])
             self.assertEqual(data['traffic'][0]['moving'], 3)

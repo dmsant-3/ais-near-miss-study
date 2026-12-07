@@ -13,6 +13,10 @@ import sys
 from ais_compact_store import SCHEMA_VERSION, encounter_details, replay_tracks
 from ais_event_dashboard import traffic_metrics
 
+HUMAN_REVIEW_CLASSIFICATIONS = (
+    'likely_near_miss_for_human_review',
+    'elevated_priority_candidate',
+)
 
 def open_reader(path: Path) -> sqlite3.Connection:
     """Open an existing compact database using SQLite read-only mode."""
@@ -137,12 +141,12 @@ def encounters(connection: sqlite3.Connection, day: date, port: str,
                closest_tick AS closest
         FROM encounter
         WHERE ais_date = ? AND port = ?
-          AND (score_7 = 7 OR score_8 = 8)
+          AND json_extract(details_json, '$.likely_near_miss_classification') IN (?, ?)
           AND COALESCE(json_extract(details_json, '$._compact_replay'), 1) = 1
           AND closest_tick IS NOT NULL
           AND (closest, encounter_id) > (?, ?)
         ORDER BY closest, encounter_id LIMIT ?
-    """, (day_text, port, *position, limit + 1)).fetchall()
+    """, (day_text, port, *HUMAN_REVIEW_CLASSIFICATIONS, *position, limit + 1)).fetchall()
     result = []
     for row in rows[:limit]:
         details = encounter_details(connection, row)
@@ -164,6 +168,8 @@ def replay(connection: sqlite3.Connection, day: date, port: str, event_id: str) 
     if row is None:
         raise KeyError(event_id)
     event = encounter_details(connection, row)
+    if event.get('likely_near_miss_classification') not in HUMAN_REVIEW_CLASSIFICATIONS:
+        raise KeyError(event_id)
     event['tracks'] = replay_tracks(connection, day, port, event_id)
     event['window_start_utc'] = datetime.fromtimestamp(
         row['window_start'], timezone.utc).isoformat()
