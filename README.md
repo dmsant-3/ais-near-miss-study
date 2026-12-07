@@ -68,6 +68,8 @@ The cron wrapper defaults to compact output, dates `2016-01-01` through `2026-10
 
 New acquisition uses the supplied study squares: NY/NJ `40°18'–40°27' N, 073°48'–073°40' W`; Houston `29°00'–29°18' N, 094°42'–094°12' W`; and Long Beach `33°32'–33°40' N, 118°18'–118°06' W`. The detector screen is predicted DCPA at or below **0.05 nautical mile (92.6 m)**. This follows the nautical-mile conversion; it deliberately does not use the conflicting “926 m” figure in the recommendation.
 
+These rectangles define the intended offshore study areas. The geographic filter does not independently check berth locations or whether a vessel is mooring, so the absence of berth-related encounters cannot be established from the rectangle filter alone. Verify individual cases against nautical geography and vessel tracks when that distinction matters.
+
 For an event to receive the `likely_near_miss_for_human_review` label, it must have the strong close-approach, positive-TCPA, maneuver and track-coverage evidence already required by the transparent score, and it must occur outside civil twilight. This is still a review priority, never a confirmed incident. Similar vessel headings are not an exclusion: a close pass with a meaningful speed difference can receive overtaking evidence, while the underlying CPA/TCPA detector retains it as a potential event regardless of heading similarity.
 
 Hourly traffic density is the count of unique non-excluded moving plus anchored ships inside the applicable expert rectangle, divided by that rectangle's spherical-surface area in square kilometres. It is shown in replay details and included in both compact and legacy hourly-traffic CSV exports.

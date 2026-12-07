@@ -147,7 +147,7 @@ Handle near-zero relative velocity separately. Positive TCPA indicates a future 
 | Minimum motion | At least one vessel moving at 1 knot or more | Suppress pairs of nearly stationary vessels |
 | Speed quality limit | 99.9 knots | Upper report and segment-speed filter in the pilot script |
 
-The DCPA/TCPA screen is a research starting point, not a universal safety standard. Keep moving-versus-anchored encounters eligible. Interpret tug assistance, berth movements, and routine channel passing during review.
+The DCPA/TCPA screen is a research starting point, not a universal safety standard. The expert-provided rectangles define the intended offshore study areas. Their boundaries alone do not independently establish the location of berths or whether vessels are mooring; verify individual cases when relevant. Keep moving-versus-anchored encounters eligible and interpret tug assistance and routine channel passing during review.
 
 ### From flags to events
 
