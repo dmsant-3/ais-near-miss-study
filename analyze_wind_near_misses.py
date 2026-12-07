@@ -12,6 +12,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('report', type=Path)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--port', choices=['Port_of_Houston', 'Port_of_LA', 'Port_of_NY_NJ'])
     args = parser.parse_args()
     with sqlite3.connect((args.report / 'study.sqlite').resolve().as_uri() + '?mode=ro', uri=True) as db:
         hours = pd.read_sql_query('SELECT ais_date,port,hour FROM traffic_hour', db)
@@ -21,12 +22,18 @@ def main():
     counts = events.groupby(['ais_date','port','hour']).size().rename('count').reset_index()
     data = hours.merge(wind, on=['ais_date','port','hour'], how='left', validate='one_to_one').merge(counts, on=['ais_date','port','hour'], how='left', validate='one_to_one')
     data['count'] = data['count'].fillna(0).astype(int)
+    if args.port:
+        data = data[data.port == args.port].copy()
+        events = events[events.port == args.port]
     total = len(data)
     data = data.dropna(subset=['wind']).copy()
     data['month'] = data.ais_date.str[:7]
     mean, sd = data.wind.mean(), data.wind.std()
     data['wind_z'] = (data.wind - mean) / sd
-    model = PoissonBayesMixedGLM.from_formula('count ~ wind_z', {'port': '0 + C(port)', 'month': '0 + C(month)'}, data, vcp_p=0.5, fe_p=2)
+    random_effects = {'month': '0 + C(month)'}
+    if not args.port:
+        random_effects['port'] = '0 + C(port)'
+    model = PoissonBayesMixedGLM.from_formula('count ~ wind_z', random_effects, data, vcp_p=0.5, fe_p=2)
     np.random.seed(42)
     fit = model.fit_vb()
     if not fit.optim_retvals.get('success', False):
@@ -37,8 +44,9 @@ def main():
     dispersion = np.sum((data['count'].to_numpy() - mu)**2 / mu) / (len(data) - len(fit.fe_mean))
     data['band'] = pd.cut(data.wind, [0, 3, 6, 9, 12, np.inf], right=False, include_lowest=True, labels=['0–<3', '3–<6', '6–<9', '9–<12', '12+'])
     groups = data.groupby('band', observed=False)['count'].agg(['size','sum'])
-    lines = ['# Wind speed and AIS review candidates', '',
-             f'Poisson mixed model, wind as the sole fixed predictor; random intercepts for port and calendar month. Port-hours: {len(data):,}/{total:,}; candidates: {data["count"].sum():,}/{len(events):,}.',
+    grouping = 'calendar month' if args.port else 'port and calendar month'
+    lines = [f'# Wind speed and AIS review candidates: {args.port or "all ports"}', '',
+             f'Poisson mixed model, wind as the sole fixed predictor; random intercepts for {grouping}. Port-hours: {len(data):,}/{total:,}; candidates: {data["count"].sum():,}/{len(events):,}.',
              f'Wind mean {mean:.3f} m/s; SD {sd:.3f} m/s. Rate ratio per 1 m/s: {np.exp(b/sd):.3f} (approximate 95% posterior interval {np.exp((b-1.96*se)/sd):.3f}–{np.exp((b+1.96*se)/sd):.3f}). Pearson dispersion: {dispersion:.3f}.', '',
              '| Wind speed (m/s) | Port-hours | Candidates | Candidates per 1,000 port-hours |', '|---|---:|---:|---:|']
     for name, row in groups.iterrows():
